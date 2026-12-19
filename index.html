@@ -1,0 +1,1206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Chickamauga Soccer Club — 7v7 3D Playbook</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Three.js r128 + OrbitControls (CDN) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #070d19;
+      color: #f1f5f9;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior: none;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+    #canvas-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #10b981;
+      border: 2px solid #fff;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+    }
+    .toggle-dot {
+      transition: transform 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-950 text-slate-100">
+
+  <!-- Top Header -->
+  <header class="bg-slate-900/95 border-b border-slate-800 sticky top-0 z-30 backdrop-blur">
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-xl bg-[#0E1F2F] border border-[#9EA3A8]/40 flex items-center justify-center shadow-lg shadow-slate-950/60 p-1 overflow-hidden">
+          <img src="crest.PNG" alt="Chickamauga Soccer Club" class="w-full h-full object-contain rounded-lg" />
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-extrabold tracking-tight leading-none text-white">Chickamauga Soccer Club</h1>
+          <p class="text-[11px] text-slate-400 font-medium mt-0.5">7v7 3D Positions &amp; Build-Out Playbook</p>
+        </div>
+      </div>
+
+      <!-- Main Tabs & View Toggle -->
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="flex items-center gap-1 bg-slate-950/80 p-1 rounded-xl border border-slate-800">
+          <button id="btn-view-3d" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-sky-500/20 text-sky-300 border border-sky-500/40 transition">
+            3D View
+          </button>
+          <button id="btn-view-2d-cam" class="px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white border border-transparent transition">
+            Overhead 2D
+          </button>
+        </div>
+
+        <nav class="flex items-center gap-1 bg-slate-950/80 p-1 rounded-xl border border-slate-800" id="main-tabs">
+          <button data-tab="positions" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap transition bg-emerald-500 text-slate-950 shadow">
+            Positions
+          </button>
+          <button data-tab="save" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap transition text-slate-400 hover:text-white">
+            After a Save
+          </button>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-5 py-3 sm:py-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+    <!-- LEFT / TOP: Selector Pills + 3D Viewport + Controls -->
+    <section class="lg:col-span-8 flex flex-col gap-3">
+
+      <!-- Position Selector Pills (Positions Tab) -->
+      <div id="position-pills" class="flex flex-wrap items-center gap-2">
+        <!-- Populated by JS -->
+      </div>
+
+      <!-- 3D Viewport Card -->
+      <div class="relative rounded-2xl overflow-hidden bg-slate-900 border border-slate-800 shadow-2xl shadow-black/60">
+
+        <!-- Top Overlay Badges -->
+        <div class="absolute top-2.5 left-2.5 right-2.5 z-10 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+          <div class="flex items-center gap-1.5 bg-slate-950/80 backdrop-blur px-2.5 py-1 rounded-lg border border-white/10">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span id="pitch-mode-badge" class="text-[11px] font-bold uppercase tracking-wider text-slate-200">2-3-1 Positions • 3D</span>
+          </div>
+          <div class="flex items-center gap-2 bg-slate-950/80 backdrop-blur px-2.5 py-1 rounded-lg border border-white/10 text-[11px] font-semibold">
+            <span class="flex items-center gap-1 text-orange-300"><span class="w-2.5 h-2.5 rounded-full bg-[#0E1F2F] border border-orange-400 inline-block"></span> Team</span>
+            <span class="text-slate-600">|</span>
+            <span class="flex items-center gap-1 text-lime-300"><span class="w-2.5 h-2.5 rounded-full bg-lime-400 inline-block"></span> GK</span>
+          </div>
+        </div>
+
+        <!-- Three.js Canvas Container -->
+        <div id="canvas-container" class="w-full h-[360px] sm:h-[440px] lg:h-[480px] bg-[#0a1628] relative cursor-grab active:cursor-grabbing"></div>
+
+        <!-- One-Tap Camera Presets Bar -->
+        <div class="bg-slate-950/95 border-t border-slate-800 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Camera View</span>
+          <div class="flex flex-wrap items-center gap-1.5" id="camera-presets">
+            <button data-cam="overhead" class="cam-btn px-3 py-1.5 rounded-lg text-xs font-bold border transition bg-slate-900 text-slate-300 border-slate-700 hover:text-white">
+              Overhead
+            </button>
+            <button data-cam="sideline" class="cam-btn px-3 py-1.5 rounded-lg text-xs font-bold border transition bg-emerald-500/20 text-emerald-300 border-emerald-500/50">
+              Sideline
+            </button>
+            <button data-cam="keeper" class="cam-btn px-3 py-1.5 rounded-lg text-xs font-bold border transition bg-slate-900 text-slate-300 border-slate-700 hover:text-white">
+              Keeper View
+            </button>
+            <button data-cam="orbit" class="cam-btn px-3 py-1.5 rounded-lg text-xs font-bold border transition bg-slate-900 text-slate-300 border-slate-700 hover:text-white">
+              Free Orbit
+            </button>
+          </div>
+        </div>
+
+        <!-- Playback Bar (Shown in 'After a Save' tab) -->
+        <div id="playback-bar" class="hidden bg-slate-900 border-t border-slate-800 px-3 sm:px-4 py-3 flex flex-col gap-3">
+          <div class="flex flex-col gap-1.5">
+            <div class="flex items-center justify-between text-[11px] font-semibold text-slate-400">
+              <span id="phase-indicator" class="text-emerald-400">Phase 1 of 4</span>
+              <span id="phase-short-title" class="text-slate-200 truncate max-w-[65%]">Save &amp; Spread Out</span>
+            </div>
+            <input id="timeline-scrubber" type="range" min="0" max="100" value="0" step="0.1"
+              class="w-full h-2 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-emerald-500" />
+            <div id="phase-buttons-row" class="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5">
+              <button id="btn-restart" title="Restart" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 transition">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+              </button>
+              <button id="btn-prev" title="Previous Phase" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 transition">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M19 20L9 12l10-8v16z"/><line x1="5" y1="19" x2="5" y2="5"/></svg>
+              </button>
+              <button id="btn-play" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-slate-950 font-bold text-sm flex items-center gap-1.5 shadow-lg shadow-emerald-500/20 transition">
+                <svg id="icon-play" class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                <svg id="icon-pause" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+                <span id="label-play">Play</span>
+              </button>
+              <button id="btn-next" title="Next Phase" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 transition">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 4l10 8-10 8V4z"/><line x1="19" y1="5" x2="19" y2="19"/></svg>
+              </button>
+              <button id="btn-loop" title="Loop Animation" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-emerald-400 border border-emerald-500/40 transition">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+              </button>
+            </div>
+
+            <div class="flex items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800" id="speed-selector">
+              <button data-speed="0.5" class="speed-btn px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">0.5x</button>
+              <button data-speed="1" class="speed-btn px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-emerald-400 transition">1x</button>
+              <button data-speed="1.5" class="speed-btn px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">1.5x</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <p class="text-[11px] text-slate-500 px-1">
+        Tip: Drag to spin, pinch to zoom, and tap any 3D player to highlight your spot. Use <span class="text-slate-300 font-semibold">Keeper View</span> to see what the GK sees!
+      </p>
+    </section>
+
+    <!-- RIGHT / BOTTOM: Info Card & Display Toggles -->
+    <aside class="lg:col-span-4 flex flex-col gap-3">
+
+      <!-- Position Details Card (Positions tab) -->
+      <div id="position-info-card" class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl">
+        <span id="pos-role-badge" class="inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-lime-500/15 text-lime-300 border border-lime-500/30 mb-1.5">Shot Stopper &amp; First Pass</span>
+        <h2 id="pos-title" class="text-lg font-extrabold text-white leading-tight">GK — Keeper</h2>
+        <p class="text-xs text-slate-400 mt-1">Tap any 3D player on the field or a button above to see your spot and job!</p>
+
+        <div class="mt-3">
+          <h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Your Job on the Pitch</h3>
+          <ul id="pos-responsibilities" class="space-y-2 text-sm text-slate-200 leading-snug">
+            <!-- Populated by JS -->
+          </ul>
+        </div>
+
+        <div class="mt-3.5 p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25">
+          <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-400 mb-1">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+            Remember This!
+          </div>
+          <p id="pos-kid-rule" class="text-sm text-emerald-100/95 leading-relaxed font-semibold"></p>
+        </div>
+      </div>
+
+      <!-- After a Save Coaching Card (Build-Out tab) -->
+      <div id="save-info-card" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl">
+        <span class="inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 mb-1.5">Our Game Plan</span>
+        <h2 class="text-lg font-extrabold text-white leading-tight">After a Save: Get Wide!</h2>
+
+        <div class="mt-3 p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30">
+          <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-400 mb-1">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            <span id="cue-step-label">Your Move • Phase 1</span>
+          </div>
+          <p id="cue-text" class="text-sm text-slate-100 leading-relaxed font-medium"></p>
+        </div>
+
+        <div class="mt-3 p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25">
+          <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-400 mb-1">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+            Golden Rule
+          </div>
+          <p class="text-sm text-emerald-100/95 leading-relaxed font-semibold">
+            Get wide, stay out of the middle, and move the ball up the sideline!
+          </p>
+        </div>
+      </div>
+
+      <!-- Display Options (Shown in Build-Out tab) -->
+      <div id="display-toggles-card" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">Display Options</h3>
+        <div class="flex flex-col gap-2.5">
+          <button id="toggle-danger" class="flex items-center justify-between w-full p-2.5 rounded-xl bg-slate-950/70 border border-slate-800 hover:border-slate-700 transition">
+            <div class="text-left">
+              <div class="text-sm font-semibold text-slate-100">Danger Middle Zone</div>
+              <div class="text-[11px] text-slate-400">Shows red “Avoid Middle” area on turf</div>
+            </div>
+            <div class="toggle-track w-10 h-6 rounded-full bg-emerald-500 p-0.5 flex items-center">
+              <div class="toggle-dot w-5 h-5 rounded-full bg-white shadow transform translate-x-4"></div>
+            </div>
+          </button>
+
+          <button id="toggle-labels" class="flex items-center justify-between w-full p-2.5 rounded-xl bg-slate-950/70 border border-slate-800 hover:border-slate-700 transition">
+            <div class="text-left">
+              <div class="text-sm font-semibold text-slate-100">Floating Labels</div>
+              <div class="text-[11px] text-slate-400">Show GK, LD, RD, CM, LW, RW, ST</div>
+            </div>
+            <div class="toggle-track w-10 h-6 rounded-full bg-emerald-500 p-0.5 flex items-center">
+              <div class="toggle-dot w-5 h-5 rounded-full bg-white shadow transform translate-x-4"></div>
+            </div>
+          </button>
+        </div>
+      </div>
+
+    </aside>
+  </main>
+
+  <script>
+    // ===================== PITCH DIMENSIONS (3D World Units) =====================
+    // Field runs along X (own goal = -30, opponent goal = +30)
+    // Width runs along Z (top/left touchline = -18, bottom/right touchline = +18)
+    const PITCH_LEN = 60;
+    const PITCH_WID = 36;
+    const HALF_L = PITCH_LEN / 2;
+    const HALF_W = PITCH_WID / 2;
+
+    // ===================== 7v7 SOCCER DATA (2-3-1) =====================
+    const POSITIONS = [
+      {
+        id: 'GK',
+        label: 'GK',
+        name: 'GK — Keeper',
+        role: 'Shot Stopper & First Pass',
+        x: -26.5, z: 0,
+        zone: { x: -24.5, z: 0, rx: 6.2, rz: 10.5, color: 0x84cc16 },
+        responsibilities: [
+          'Protect our goal and stop every shot you can.',
+          'Be loud! Call out "Keeper!", "Away!", or "Wide!" so your teammates hear you.',
+          'After you make a save, look up and roll or throw the ball WIDE to a defender.'
+        ],
+        kidRule: 'Be loud, protect the goal, and roll or throw the ball WIDE—never straight into the middle!'
+      },
+      {
+        id: 'LD',
+        label: 'LD',
+        name: 'LD — Left Defender',
+        role: 'Left Back & Wide Option',
+        x: -15.5, z: -7.5,
+        zone: { x: -16.0, z: -9.5, rx: 8.5, rz: 7.2, color: 0x38bdf8 },
+        responsibilities: [
+          'Stay between the attacker and our goal on the left side.',
+          'As soon as our Keeper gets the ball, drop DEEP and WIDE toward the left sideline.',
+          'Check your shoulder, keep your head up, and play it up the sideline—never across the middle!'
+        ],
+        kidRule: 'Protect our goal first, then get deep and wide on the sideline to help the Keeper!'
+      },
+      {
+        id: 'RD',
+        label: 'RD',
+        name: 'RD — Right Defender',
+        role: 'Right Back & Wide Option',
+        x: -15.5, z: 7.5,
+        zone: { x: -16.0, z: 9.5, rx: 8.5, rz: 7.2, color: 0x38bdf8 },
+        responsibilities: [
+          'Stay between the attacker and our goal on the right side.',
+          'As soon as our Keeper gets the ball, drop DEEP and WIDE toward the right sideline.',
+          'Check your shoulder, keep your head up, and play it up the sideline—never across the middle!'
+        ],
+        kidRule: 'Protect our goal first, then get deep and wide on the sideline to help the Keeper!'
+      },
+      {
+        id: 'CM',
+        label: 'CM',
+        name: 'CM — Center Midfielder',
+        role: 'Team Engine & Connector',
+        x: -0.5, z: 0,
+        zone: { x: 0, z: 0, rx: 9.5, rz: 8.8, color: 0x38bdf8 },
+        responsibilities: [
+          'Help on BOTH defense and attack—sprint back when they have it, push up when we do.',
+          'Check your shoulder and move to open space so your teammates always have a safe pass.',
+          'Help us switch the ball to the other side when one sideline gets crowded.'
+        ],
+        kidRule: 'Keep moving to open space so you’re always ready to help a teammate!'
+      },
+      {
+        id: 'LW',
+        label: 'LW',
+        name: 'LW — Left Winger',
+        role: 'Left Sideline Attacker',
+        x: 4.5, z: -12.5,
+        zone: { x: 7.0, z: -12.8, rx: 13.0, rz: 4.8, color: 0x38bdf8 },
+        responsibilities: [
+          'Stay wide on the left touchline to stretch out the other team.',
+          'After a save, get open up the sideline so your defender can pass it to you.',
+          'Take on your defender with speed or cross the ball toward our Striker in front of goal.'
+        ],
+        kidRule: 'Stay wide on the chalk line—don’t bunch up in the middle!'
+      },
+      {
+        id: 'RW',
+        label: 'RW',
+        name: 'RW — Right Winger',
+        role: 'Right Sideline Attacker',
+        x: 4.5, z: 12.5,
+        zone: { x: 7.0, z: 12.8, rx: 13.0, rz: 4.8, color: 0x38bdf8 },
+        responsibilities: [
+          'Stay wide on the right touchline to stretch out the other team.',
+          'After a save, get open up the sideline so your defender can pass it to you.',
+          'Take on your defender with speed or cross the ball toward our Striker in front of goal.'
+        ],
+        kidRule: 'Stay wide on the chalk line—don’t bunch up in the middle!'
+      },
+      {
+        id: 'ST',
+        label: 'ST',
+        name: 'ST — Striker',
+        role: 'Goal Scorer & First Defender',
+        x: 17.5, z: 0,
+        zone: { x: 18.0, z: 0, rx: 8.5, rz: 8.8, color: 0x38bdf8 },
+        responsibilities: [
+          'Stay high up the field to give our team lots of room to play.',
+          'Be ready in front of goal to finish chances with calm, strong shots.',
+          'When the other team gets the ball, hustle to pressure their defenders right away!'
+        ],
+        kidRule: 'Stay high, look for space behind defenders, and be ready to shoot!'
+      }
+    ];
+
+    const SAVE_PHASES = [
+      {
+        title: 'Save & Spread Out',
+        tip: '1. Save & Spread Out! Keeper—hold the ball tight inside the box and look up. LD & RD—move fast away from the red “Avoid Middle” area so you’re ready to help!',
+        ball: { x: -24.5, z: 0, y: 0.48 },
+        players: {
+          GK: { x: -26.2, z: 0 },
+          LD: { x: -21.0, z: -12.8 },
+          RD: { x: -21.0, z: 12.8 },
+          CM: { x: -3.5, z: 0.5 },
+          LW: { x: -0.5, z: -11.5 },
+          RW: { x: -0.5, z: 11.5 },
+          ST: { x: 13.5, z: 0 }
+        },
+        danger: true
+      },
+      {
+        title: 'Get Deep & Wide',
+        tip: '2. Get Deep & Wide! Wingers (LW & RW)—sprint to the sidelines to get open up the field. Striker (ST)—stay high. Center Mid (CM)—slide to the ball side to give an extra passing option.',
+        ball: { x: -23.8, z: 1.5, y: 0.48 },
+        players: {
+          GK: { x: -25.4, z: 1.5 },
+          LD: { x: -21.5, z: -14.0 },
+          RD: { x: -21.0, z: 14.0 },
+          CM: { x: -4.2, z: 7.0 },
+          LW: { x: 1.8, z: -15.2 },
+          RW: { x: 1.2, z: 15.2 },
+          ST: { x: 17.5, z: -0.5 }
+        },
+        danger: true
+      },
+      {
+        title: 'Roll It to the Sideline',
+        tip: '3. Roll It to the Sideline! Keeper—roll or throw the ball WIDE to the open Defender (RD here, or LD on the other side). Keep it out of the middle!',
+        ball: { x: -20.0, z: 13.2, y: 0.45 },
+        players: {
+          GK: { x: -24.5, z: 2.5 },
+          LD: { x: -20.8, z: -14.0 },
+          RD: { x: -19.5, z: 14.2 },
+          CM: { x: -4.5, z: 7.5 },
+          LW: { x: 3.0, z: -15.2 },
+          RW: { x: 2.0, z: 15.2 },
+          ST: { x: 18.2, z: -0.5 }
+        },
+        danger: true
+      },
+      {
+        title: 'Move It Up the Wing!',
+        tip: '4. Move It Up the Wing! Defender (RD)—look up the sideline and pass to your Winger (RW) or hit CM for a quick give-and-go. RW—dribble forward with ST making a run to goal!',
+        ball: { x: 2.2, z: 14.4, y: 0.45 },
+        players: {
+          GK: { x: -23.5, z: 1.2 },
+          LD: { x: -16.5, z: -11.0 },
+          RD: { x: -14.2, z: 13.2 },
+          CM: { x: -1.8, z: 5.5 },
+          LW: { x: 6.5, z: -13.2 },
+          RW: { x: 3.2, z: 15.0 },
+          ST: { x: 20.0, z: 4.5 }
+        },
+        danger: false
+      }
+    ];
+
+    // ===================== APP STATE =====================
+    const state = {
+      activeTab: 'positions',
+      selectedPosId: 'GK',
+      activeCam: 'sideline',
+      progress: 0,
+      isPlaying: false,
+      loop: true,
+      speed: 1,
+      showDanger: true,
+      showLabels: true
+    };
+
+    // Camera animation target
+    let camLerp = null;
+    const CAM_PRESETS = {
+      overhead: { pos: [0, 56, 0.1], target: [0, 0, 0] },
+      sideline: { pos: [-2, 26, 42], target: [-2, 0, 0] },
+      keeper:   { pos: [-35, 6.2, 0], target: [8, 1.5, 0] },
+      orbit:    { pos: [-22, 22, 34], target: [0, 0, 0] }
+    };
+
+    // ===================== THREE.JS GLOBALS =====================
+    let scene, camera, renderer, controls, raycaster, pointer;
+    let playerMeshes = {}; // id -> Group
+    let labelSprites = {}; // id -> Sprite
+    let ballMesh, zoneMesh, dangerMesh;
+    let lastFrameTime = null;
+
+    // Helper: create procedural mowed-stripe + crisp white lines pitch texture
+    function createPitchTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 2048;
+      canvas.height = 1228;
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width, H = canvas.height;
+
+      // Grass stripes (12 stripes)
+      const stripes = 12;
+      const sw = W / stripes;
+      for (let i = 0; i < stripes; i++) {
+        ctx.fillStyle = i % 2 === 0 ? '#1f7a3c' : '#196933';
+        ctx.fillRect(i * sw, 0, sw, H);
+      }
+
+      // Subtle grass grain vignette
+      const grad = ctx.createRadialGradient(W / 2, H / 2, H * 0.25, W / 2, H / 2, W * 0.65);
+      grad.addColorStop(0, 'rgba(255,255,255,0.05)');
+      grad.addColorStop(1, 'rgba(0,0,0,0.20)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      // Pitch markings
+      const padX = 72;
+      const padY = 64;
+      const fw = W - padX * 2;
+      const fh = H - padY * 2;
+      ctx.strokeStyle = 'rgba(255,255,255,0.94)';
+      ctx.lineWidth = 8;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      // Outer touchlines & goal lines
+      ctx.strokeRect(padX, padY, fw, fh);
+
+      // Halfway line
+      ctx.beginPath();
+      ctx.moveTo(W / 2, padY);
+      ctx.lineTo(W / 2, padY + fh);
+      ctx.stroke();
+
+      // Center circle & spot
+      ctx.beginPath();
+      ctx.arc(W / 2, H / 2, fh * 0.145, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(W / 2, H / 2, 10, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Build-Out Lines (dashed, halfway between penalty box and halfway line)
+      const penW = fw * 0.155;
+      const leftBuildX = padX + penW + (W / 2 - (padX + penW)) * 0.45;
+      const rightBuildX = padX + fw - penW - ((padX + fw - penW) - W / 2) * 0.45;
+      ctx.save();
+      ctx.setLineDash([22, 18]);
+      ctx.strokeStyle = 'rgba(255,255,255,0.68)';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(leftBuildX, padY);
+      ctx.lineTo(leftBuildX, padY + fh);
+      ctx.moveTo(rightBuildX, padY);
+      ctx.lineTo(rightBuildX, padY + fh);
+      ctx.stroke();
+      ctx.restore();
+
+      // Penalty boxes
+      const penH = fh * 0.56;
+      const penY = (H - penH) / 2;
+      ctx.strokeRect(padX, penY, penW, penH);
+      ctx.strokeRect(padX + fw - penW, penY, penW, penH);
+
+      // Goal boxes
+      const goalBoxW = fw * 0.058;
+      const goalBoxH = fh * 0.28;
+      const goalBoxY = (H - goalBoxH) / 2;
+      ctx.strokeRect(padX, goalBoxY, goalBoxW, goalBoxH);
+      ctx.strokeRect(padX + fw - goalBoxW, goalBoxY, goalBoxW, goalBoxH);
+
+      // Penalty spots & arcs
+      const spotOff = fw * 0.115;
+      ctx.beginPath();
+      ctx.arc(padX + spotOff, H / 2, 7, 0, Math.PI * 2);
+      ctx.arc(padX + fw - spotOff, H / 2, 7, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(padX + spotOff, H / 2, fh * 0.115, -0.68, 0.68);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(padX + fw - spotOff, H / 2, fh * 0.115, Math.PI - 0.68, Math.PI + 0.68);
+      ctx.stroke();
+
+      // Corner arcs
+      const cr = 34;
+      ctx.beginPath(); ctx.arc(padX, padY, cr, 0, Math.PI / 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(padX, padY + fh, cr, -Math.PI / 2, 0); ctx.stroke();
+      ctx.beginPath(); ctx.arc(padX + fw, padY, cr, Math.PI / 2, Math.PI); ctx.stroke();
+      ctx.beginPath(); ctx.arc(padX + fw, padY + fh, cr, Math.PI, Math.PI * 1.5); ctx.stroke();
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.anisotropy = 8;
+      return tex;
+    }
+
+    // Helper: create camera-facing floating label sprite
+    function createLabelSprite(text, isGK) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 256;
+      canvas.height = 128;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = isGK ? 'rgba(132, 204, 22, 0.95)' : 'rgba(14, 31, 47, 0.92)';
+      ctx.strokeStyle = isGK ? '#0f172a' : '#f97316';
+      ctx.lineWidth = 8;
+      roundRect(ctx, 24, 18, 208, 92, 28);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = isGK ? '#0f172a' : '#ffffff';
+      ctx.font = '800 56px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, 128, 66);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      const mat = new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true });
+      const sprite = new THREE.Sprite(mat);
+      sprite.scale.set(3.2, 1.6, 1);
+      sprite.position.set(0, 4.15, 0);
+      sprite.renderOrder = 20;
+      return sprite;
+    }
+
+    function roundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    }
+
+    // Build 3D soccer goal with posts & translucent net
+    function createGoal(xPos, faceDir) {
+      const group = new THREE.Group();
+      const postMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3, metalness: 0.2 });
+      const netMat = new THREE.MeshBasicMaterial({
+        color: 0xe2e8f0,
+        transparent: true,
+        opacity: 0.28,
+        side: THREE.DoubleSide,
+        wireframe: true
+      });
+
+      const gw = 9.0;  // width along Z
+      const gh = 3.2;  // height along Y
+      const gd = 2.6;  // depth along X
+
+      const postGeo = new THREE.CylinderGeometry(0.14, 0.14, gh, 12);
+      const leftPost = new THREE.Mesh(postGeo, postMat);
+      leftPost.position.set(0, gh / 2, -gw / 2);
+      leftPost.castShadow = true;
+      const rightPost = leftPost.clone();
+      rightPost.position.z = gw / 2;
+
+      const crossGeo = new THREE.CylinderGeometry(0.14, 0.14, gw + 0.28, 12);
+      const crossbar = new THREE.Mesh(crossGeo, postMat);
+      crossbar.rotation.x = Math.PI / 2;
+      crossbar.position.set(0, gh, 0);
+      crossbar.castShadow = true;
+
+      // Nets
+      const backNet = new THREE.Mesh(new THREE.PlaneGeometry(gw, gh, 14, 6), netMat);
+      backNet.position.set(-faceDir * gd, gh / 2, 0);
+      backNet.rotation.y = Math.PI / 2;
+
+      const topNet = new THREE.Mesh(new THREE.PlaneGeometry(gd, gw, 5, 14), netMat);
+      topNet.rotation.x = -Math.PI / 2;
+      topNet.position.set(-faceDir * (gd / 2), gh, 0);
+
+      const sideGeo = new THREE.PlaneGeometry(gd, gh, 5, 6);
+      const leftNet = new THREE.Mesh(sideGeo, netMat);
+      leftNet.position.set(-faceDir * (gd / 2), gh / 2, -gw / 2);
+      const rightNet = leftNet.clone();
+      rightNet.position.z = gw / 2;
+
+      group.add(leftPost, rightPost, crossbar, backNet, topNet, leftNet, rightNet);
+      group.position.set(xPos, 0, 0);
+      return group;
+    }
+
+    // Build standing 3D player token (base ring + jersey body + accent stripe + head)
+    function createPlayerToken(posData) {
+      const isGK = posData.id === 'GK';
+      const group = new THREE.Group();
+      group.userData.posId = posData.id;
+
+      // Ground disc base
+      const baseMat = new THREE.MeshStandardMaterial({
+        color: isGK ? 0x84cc16 : 0xf97316,
+        roughness: 0.4,
+        metalness: 0.1
+      });
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.3, 0.22, 24), baseMat);
+      base.position.y = 0.11;
+      base.receiveShadow = true;
+      base.castShadow = true;
+      group.add(base);
+
+      // Torso (jersey)
+      const jerseyColor = isGK ? 0x65a30d : 0x0E1F2F;
+      const bodyMat = new THREE.MeshStandardMaterial({ color: jerseyColor, roughness: 0.55 });
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.92, 1.75, 20), bodyMat);
+      body.position.y = 1.08;
+      body.castShadow = true;
+      group.add(body);
+
+      // White chest band / orange accent collar
+      const bandMat = new THREE.MeshStandardMaterial({ color: isGK ? 0xfacc15 : 0xffffff, roughness: 0.5 });
+      const band = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.78, 0.28, 20), bandMat);
+      band.position.y = 1.48;
+      group.add(band);
+
+      // Head
+      const headMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35 });
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.56, 20, 16), headMat);
+      head.position.y = 2.48;
+      head.castShadow = true;
+      group.add(head);
+
+      // Floating camera-facing label
+      const sprite = createLabelSprite(posData.label, isGK);
+      group.add(sprite);
+      labelSprites[posData.id] = sprite;
+
+      group.position.set(posData.x, 0, posData.z);
+      return group;
+    }
+
+    // Initialize Three.js Scene
+    function initThree() {
+      const container = document.getElementById('canvas-container');
+      const w = container.clientWidth;
+      const h = container.clientHeight;
+
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x0a1628);
+      scene.fog = new THREE.Fog(0x0a1628, 70, 145);
+
+      camera = new THREE.PerspectiveCamera(42, w / h, 0.5, 250);
+      camera.position.set(...CAM_PRESETS.sideline.pos);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setSize(w, h);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      container.appendChild(renderer.domElement);
+
+      controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.08;
+      controls.maxPolarAngle = Math.PI / 2 - 0.04;
+      controls.minDistance = 12;
+      controls.maxDistance = 85;
+      controls.target.set(...CAM_PRESETS.sideline.target);
+
+      // Cancel camera preset lerp if user starts dragging
+      controls.addEventListener('start', () => {
+        camLerp = null;
+      });
+
+      // Lighting
+      const ambient = new THREE.AmbientLight(0xffffff, 0.72);
+      scene.add(ambient);
+
+      const sun = new THREE.DirectionalLight(0xffffff, 0.9);
+      sun.position.set(18, 42, 26);
+      sun.castShadow = true;
+      sun.shadow.mapSize.width = 2048;
+      sun.shadow.mapSize.height = 2048;
+      sun.shadow.camera.near = 5;
+      sun.shadow.camera.far = 110;
+      const sd = 40;
+      sun.shadow.camera.left = -sd;
+      sun.shadow.camera.right = sd;
+      sun.shadow.camera.top = sd;
+      sun.shadow.camera.bottom = -sd;
+      scene.add(sun);
+
+      // Outer stadium turf surround
+      const surround = new THREE.Mesh(
+        new THREE.PlaneGeometry(160, 110),
+        new THREE.MeshStandardMaterial({ color: 0x0f2d1b, roughness: 0.95 })
+      );
+      surround.rotation.x = -Math.PI / 2;
+      surround.position.y = -0.06;
+      surround.receiveShadow = true;
+      scene.add(surround);
+
+      // Main 3D Pitch Plane
+      const pitchMat = new THREE.MeshStandardMaterial({
+        map: createPitchTexture(),
+        roughness: 0.88,
+        metalness: 0.02
+      });
+      const pitch = new THREE.Mesh(new THREE.PlaneGeometry(PITCH_LEN + 4.4, PITCH_WID + 3.8), pitchMat);
+      pitch.rotation.x = -Math.PI / 2;
+      pitch.receiveShadow = true;
+      scene.add(pitch);
+
+      // Chickamauga Soccer Club crest.PNG decal right inside the center circle
+      const loader = new THREE.TextureLoader();
+      loader.load(
+        'crest.PNG',
+        (tex) => {
+          const crestGeo = new THREE.PlaneGeometry(9.2, 9.8);
+          const crestMat = new THREE.MeshBasicMaterial({
+            map: tex,
+            transparent: true,
+            opacity: 0.90,
+            depthWrite: false
+          });
+          const crestMesh = new THREE.Mesh(crestGeo, crestMat);
+          crestMesh.rotation.x = -Math.PI / 2;
+          crestMesh.position.set(0, 0.04, 0);
+          scene.add(crestMesh);
+        },
+        undefined,
+        () => {
+          // Graceful no-fallback silence if crest.PNG isn't present in local preview
+        }
+      );
+
+      // 3D Goals on both ends
+      scene.add(createGoal(-HALF_L + 0.1, 1));
+      scene.add(createGoal(HALF_L - 0.1, -1));
+
+      // Highlight Zone Disc (Positions Tab)
+      const zoneGeo = new THREE.CircleGeometry(1, 48);
+      const zoneMat = new THREE.MeshBasicMaterial({
+        color: 0x38bdf8,
+        transparent: true,
+        opacity: 0.28,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      });
+      zoneMesh = new THREE.Mesh(zoneGeo, zoneMat);
+      zoneMesh.rotation.x = -Math.PI / 2;
+      zoneMesh.position.y = 0.06;
+      scene.add(zoneMesh);
+
+      // Red "Avoid Middle" Danger Zone (After a Save Tab)
+      const dangerGeo = new THREE.PlaneGeometry(13.5, 14.5);
+      const dangerMat = new THREE.MeshBasicMaterial({
+        color: 0xef4444,
+        transparent: true,
+        opacity: 0.28,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      });
+      dangerMesh = new THREE.Mesh(dangerGeo, dangerMat);
+      dangerMesh.rotation.x = -Math.PI / 2;
+      dangerMesh.position.set(-14.5, 0.07, 0);
+      dangerMesh.visible = false;
+      scene.add(dangerMesh);
+
+      // 3D Player Tokens
+      POSITIONS.forEach(p => {
+        const token = createPlayerToken(p);
+        scene.add(token);
+        playerMeshes[p.id] = token;
+      });
+
+      // 3D Soccer Ball
+      const ballGeo = new THREE.SphereGeometry(0.46, 20, 16);
+      const ballMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35 });
+      ballMesh = new THREE.Mesh(ballGeo, ballMat);
+      ballMesh.castShadow = true;
+      ballMesh.position.set(0, 0.46, 0);
+      ballMesh.visible = false;
+      scene.add(ballMesh);
+
+      // Raycaster for tapping 3D players
+      raycaster = new THREE.Raycaster();
+      pointer = new THREE.Vector2();
+
+      renderer.domElement.addEventListener('pointerdown', onCanvasPointerDown);
+      window.addEventListener('resize', onResize);
+    }
+
+    function onResize() {
+      const container = document.getElementById('canvas-container');
+      if (!container || !renderer || !camera) return;
+      const w = container.clientWidth;
+      const h = container.clientHeight;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    }
+
+    function onCanvasPointerDown(e) {
+      if (state.activeTab !== 'positions') return;
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+      raycaster.setFromCamera(pointer, camera);
+      const tokens = Object.values(playerMeshes);
+      const hits = raycaster.intersectObjects(tokens, true);
+      if (hits.length > 0) {
+        let obj = hits[0].object;
+        while (obj && !obj.userData.posId) obj = obj.parent;
+        if (obj && obj.userData.posId) {
+          state.selectedPosId = obj.userData.posId;
+          renderPositionPills();
+          renderPositionInfo();
+          syncSceneToState();
+        }
+      }
+    }
+
+    function setCameraPreset(presetName) {
+      state.activeCam = presetName;
+      const p = CAM_PRESETS[presetName] || CAM_PRESETS.sideline;
+      camLerp = {
+        pos: new THREE.Vector3(...p.pos),
+        target: new THREE.Vector3(...p.target)
+      };
+
+      document.querySelectorAll('.cam-btn').forEach(btn => {
+        const active = btn.dataset.cam === presetName;
+        btn.className = active
+          ? 'cam-btn px-3 py-1.5 rounded-lg text-xs font-bold border transition bg-emerald-500/20 text-emerald-300 border-emerald-500/50'
+          : 'cam-btn px-3 py-1.5 rounded-lg text-xs font-bold border transition bg-slate-900 text-slate-300 border-slate-700 hover:text-white';
+      });
+
+      const btn3d = document.getElementById('btn-view-3d');
+      const btn2d = document.getElementById('btn-view-2d-cam');
+      if (presetName === 'overhead') {
+        btn2d.className = 'px-2.5 py-1.5 rounded-lg text-xs font-bold bg-sky-500/20 text-sky-300 border border-sky-500/40 transition';
+        btn3d.className = 'px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white border border-transparent transition';
+      } else {
+        btn3d.className = 'px-2.5 py-1.5 rounded-lg text-xs font-bold bg-sky-500/20 text-sky-300 border border-sky-500/40 transition';
+        btn2d.className = 'px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white border border-transparent transition';
+      }
+    }
+
+    // ===================== UI & SCENE SYNC =====================
+    const positionPillsEl = document.getElementById('position-pills');
+    const pitchModeBadge = document.getElementById('pitch-mode-badge');
+    const playbackBar = document.getElementById('playback-bar');
+    const positionInfoCard = document.getElementById('position-info-card');
+    const saveInfoCard = document.getElementById('save-info-card');
+    const displayTogglesCard = document.getElementById('display-toggles-card');
+    const posRoleBadge = document.getElementById('pos-role-badge');
+    const posTitle = document.getElementById('pos-title');
+    const posResponsibilities = document.getElementById('pos-responsibilities');
+    const posKidRule = document.getElementById('pos-kid-rule');
+    const phaseIndicator = document.getElementById('phase-indicator');
+    const phaseShortTitle = document.getElementById('phase-short-title');
+    const cueStepLabel = document.getElementById('cue-step-label');
+    const cueText = document.getElementById('cue-text');
+    const scrubber = document.getElementById('timeline-scrubber');
+    const phaseButtonsRow = document.getElementById('phase-buttons-row');
+    const iconPlay = document.getElementById('icon-play');
+    const iconPause = document.getElementById('icon-pause');
+    const labelPlay = document.getElementById('label-play');
+
+    function lerp(a, b, t) { return a + (b - a) * t; }
+    function easeInOut(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
+
+    function renderPositionPills() {
+      positionPillsEl.innerHTML = '';
+      POSITIONS.forEach(p => {
+        const active = p.id === state.selectedPosId;
+        const isGK = p.id === 'GK';
+        const btn = document.createElement('button');
+        btn.className = `px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold border transition active:scale-95 ${
+          active
+            ? (isGK ? 'bg-lime-500/20 text-lime-300 border-lime-400/60 shadow' : 'bg-orange-500/20 text-orange-300 border-orange-400/60 shadow')
+            : 'bg-slate-900 text-slate-300 border-slate-800 hover:border-slate-700'
+        }`;
+        btn.textContent = p.label;
+        btn.addEventListener('click', () => {
+          state.selectedPosId = p.id;
+          renderPositionPills();
+          renderPositionInfo();
+          syncSceneToState();
+        });
+        positionPillsEl.appendChild(btn);
+      });
+    }
+
+    function renderPositionInfo() {
+      const p = POSITIONS.find(x => x.id === state.selectedPosId) || POSITIONS[0];
+      const isGK = p.id === 'GK';
+      posRoleBadge.textContent = p.role;
+      posRoleBadge.className = `inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md border mb-1.5 ${
+        isGK ? 'bg-lime-500/15 text-lime-300 border-lime-500/30' : 'bg-orange-500/15 text-orange-300 border-orange-500/30'
+      }`;
+      posTitle.textContent = p.name;
+      posResponsibilities.innerHTML = p.responsibilities
+        .map(r => `<li class="flex items-start gap-2"><span class="mt-1.5 w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"></span><span>${r}</span></li>`)
+        .join('');
+      posKidRule.textContent = p.kidRule;
+    }
+
+    function renderPhaseButtons() {
+      phaseButtonsRow.innerHTML = '';
+      SAVE_PHASES.forEach((ph, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'phase-pill px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap border transition';
+        btn.textContent = `${idx + 1}. ${ph.title}`;
+        btn.addEventListener('click', () => {
+          state.isPlaying = false;
+          updatePlayButtonUI();
+          state.progress = idx;
+          syncSceneToState();
+        });
+        phaseButtonsRow.appendChild(btn);
+      });
+    }
+
+    function updatePlayButtonUI() {
+      iconPlay.classList.toggle('hidden', state.isPlaying);
+      iconPause.classList.toggle('hidden', !state.isPlaying);
+      labelPlay.textContent = state.isPlaying ? 'Pause' : 'Play';
+    }
+
+    function syncSceneToState() {
+      Object.values(labelSprites).forEach(s => { s.visible = state.showLabels; });
+
+      if (state.activeTab === 'positions') {
+        zoneMesh.visible = true;
+        dangerMesh.visible = false;
+        ballMesh.visible = false;
+
+        const sel = POSITIONS.find(x => x.id === state.selectedPosId) || POSITIONS[0];
+        zoneMesh.position.set(sel.zone.x, 0.06, sel.zone.z);
+        zoneMesh.scale.set(sel.zone.rx, sel.zone.rz, 1);
+        zoneMesh.material.color.setHex(sel.zone.color);
+
+        POSITIONS.forEach(p => {
+          const mesh = playerMeshes[p.id];
+          mesh.position.set(p.x, 0, p.z);
+          const s = p.id === state.selectedPosId ? 1.18 : 1.0;
+          mesh.scale.set(s, s, s);
+        });
+      } else {
+        zoneMesh.visible = false;
+        ballMesh.visible = true;
+
+        const maxIdx = SAVE_PHASES.length - 1;
+        const clamped = Math.max(0, Math.min(maxIdx, state.progress));
+        const i0 = Math.floor(clamped);
+        const i1 = Math.min(maxIdx, i0 + 1);
+        const t = easeInOut(clamped - i0);
+        const p0 = SAVE_PHASES[i0];
+        const p1 = SAVE_PHASES[i1];
+        const activeIdx = Math.round(clamped);
+        const activePhase = SAVE_PHASES[activeIdx];
+
+        scrubber.value = (clamped / maxIdx) * 100;
+        phaseIndicator.textContent = `Phase ${activeIdx + 1} of ${SAVE_PHASES.length}`;
+        phaseShortTitle.textContent = activePhase.title;
+        cueStepLabel.textContent = `Your Move • Phase ${activeIdx + 1}`;
+        cueText.textContent = activePhase.tip;
+
+        document.querySelectorAll('.phase-pill').forEach((el, idx) => {
+          el.className = idx === activeIdx
+            ? 'phase-pill px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap border bg-emerald-500/20 text-emerald-300 border-emerald-500/50 transition'
+            : 'phase-pill px-2.5 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap border bg-slate-950 text-slate-400 border-slate-800 hover:text-white transition';
+        });
+
+        dangerMesh.visible = state.showDanger && activePhase.danger;
+
+        POSITIONS.forEach(p => {
+          const mesh = playerMeshes[p.id];
+          mesh.position.set(
+            lerp(p0.players[p.id].x, p1.players[p.id].x, t),
+            0,
+            lerp(p0.players[p.id].z, p1.players[p.id].z, t)
+          );
+          mesh.scale.set(1, 1, 1);
+        });
+
+        ballMesh.position.set(
+          lerp(p0.ball.x, p1.ball.x, t),
+          lerp(p0.ball.y, p1.ball.y, t),
+          lerp(p0.ball.z, p1.ball.z, t)
+        );
+      }
+    }
+
+    function switchTab(tab) {
+      state.activeTab = tab;
+      state.isPlaying = false;
+      updatePlayButtonUI();
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.className = `tab-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap transition ${
+          active ? 'bg-emerald-500 text-slate-950 shadow' : 'text-slate-400 hover:text-white'
+        }`;
+      });
+
+      if (tab === 'positions') {
+        pitchModeBadge.textContent = '2-3-1 Positions • 3D';
+        positionPillsEl.classList.remove('hidden');
+        positionInfoCard.classList.remove('hidden');
+        playbackBar.classList.add('hidden');
+        saveInfoCard.classList.add('hidden');
+        displayTogglesCard.classList.add('hidden');
+      } else {
+        pitchModeBadge.textContent = 'After a Save • 3D Build-Out';
+        positionPillsEl.classList.add('hidden');
+        positionInfoCard.classList.add('hidden');
+        playbackBar.classList.remove('hidden');
+        saveInfoCard.classList.remove('hidden');
+        displayTogglesCard.classList.remove('hidden');
+      }
+      syncSceneToState();
+    }
+
+    // ===================== ANIMATION LOOP =====================
+    function animate(now) {
+      requestAnimationFrame(animate);
+      if (!lastFrameTime) lastFrameTime = now;
+      const dt = Math.min((now - lastFrameTime) / 1000, 0.1);
+      lastFrameTime = now;
+
+      if (state.activeTab === 'save' && state.isPlaying) {
+        const maxIdx = SAVE_PHASES.length - 1;
+        state.progress += dt * 0.45 * state.speed;
+        if (state.progress >= maxIdx) {
+          if (state.loop) state.progress = 0;
+          else { state.progress = maxIdx; state.isPlaying = false; updatePlayButtonUI(); }
+        }
+        syncSceneToState();
+      }
+
+      if (camLerp) {
+        camera.position.lerp(camLerp.pos, 0.08);
+        controls.target.lerp(camLerp.target, 0.08);
+        if (camera.position.distanceTo(camLerp.pos) < 0.08 && controls.target.distanceTo(camLerp.target) < 0.08) {
+          camLerp = null;
+        }
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    // ===================== EVENT BINDINGS =====================
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+    document.querySelectorAll('.cam-btn').forEach(btn => {
+      btn.addEventListener('click', () => setCameraPreset(btn.dataset.cam));
+    });
+    document.getElementById('btn-view-3d').addEventListener('click', () => setCameraPreset('sideline'));
+    document.getElementById('btn-view-2d-cam').addEventListener('click', () => setCameraPreset('overhead'));
+
+    document.getElementById('btn-play').addEventListener('click', () => {
+      if (!state.isPlaying && state.progress >= SAVE_PHASES.length - 1) state.progress = 0;
+      state.isPlaying = !state.isPlaying;
+      updatePlayButtonUI();
+    });
+    document.getElementById('btn-restart').addEventListener('click', () => {
+      state.progress = 0; state.isPlaying = false; updatePlayButtonUI(); syncSceneToState();
+    });
+    document.getElementById('btn-prev').addEventListener('click', () => {
+      state.isPlaying = false; updatePlayButtonUI();
+      state.progress = Math.max(0, Math.floor(state.progress - 0.05));
+      syncSceneToState();
+    });
+    document.getElementById('btn-next').addEventListener('click', () => {
+      state.isPlaying = false; updatePlayButtonUI();
+      state.progress = Math.min(SAVE_PHASES.length - 1, Math.floor(state.progress + 1));
+      syncSceneToState();
+    });
+
+    const btnLoop = document.getElementById('btn-loop');
+    btnLoop.addEventListener('click', () => {
+      state.loop = !state.loop;
+      btnLoop.className = state.loop
+        ? 'p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-emerald-400 border border-emerald-500/40 transition'
+        : 'p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-500 border border-transparent transition';
+    });
+
+    scrubber.addEventListener('input', (e) => {
+      state.isPlaying = false; updatePlayButtonUI();
+      state.progress = (parseFloat(e.target.value) / 100) * (SAVE_PHASES.length - 1);
+      syncSceneToState();
+    });
+
+    document.querySelectorAll('.speed-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.speed = parseFloat(btn.dataset.speed);
+        document.querySelectorAll('.speed-btn').forEach(b => {
+          b.className = 'speed-btn px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition';
+        });
+        btn.className = 'speed-btn px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-emerald-400 transition';
+      });
+    });
+
+    function bindToggle(btnId, key) {
+      const btn = document.getElementById(btnId);
+      btn.addEventListener('click', () => {
+        state[key] = !state[key];
+        const track = btn.querySelector('.toggle-track');
+        const dot = btn.querySelector('.toggle-dot');
+        track.classList.toggle('bg-emerald-500', state[key]);
+        track.classList.toggle('bg-slate-700', !state[key]);
+        dot.classList.toggle('translate-x-4', state[key]);
+        syncSceneToState();
+      });
+    }
+    bindToggle('toggle-danger', 'showDanger');
+    bindToggle('toggle-labels', 'showLabels');
+
+    // Boot
+    window.addEventListener('load', () => {
+      initThree();
+      renderPositionPills();
+      renderPositionInfo();
+      renderPhaseButtons();
+      syncSceneToState();
+      requestAnimationFrame(animate);
+    });
+  </script>
+</body>
+</html>
