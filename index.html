@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chickamauga Soccer Club — 7v7 Playbook</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #0b1120;
+      color: #f1f5f9;
+      -webkit-tap-highlight-color: transparent;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+    .pitch-shadow {
+      box-shadow: 0 20px 50px -12px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.08);
+    }
+    .toggle-dot {
+      transition: transform 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #10b981;
+      border: 2px solid #fff;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+    }
+    .player-node {
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-950 text-slate-100">
+
+  <!-- Top Header -->
+  <header class="bg-slate-900/95 border-b border-slate-800 sticky top-0 z-30 backdrop-blur">
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-xl bg-[#0E1F2F] border border-[#9EA3A8]/40 flex items-center justify-center shadow-lg shadow-slate-950/50 p-1 overflow-hidden">
+          <img src="crest.PNG" alt="Chickamauga Soccer Club" class="w-full h-full object-contain rounded-lg" />
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-extrabold tracking-tight leading-none text-white">Chickamauga Soccer Club</h1>
+          <p class="text-[11px] text-slate-400 font-medium mt-0.5">7v7 Positions &amp; Build-Out Playbook</p>
+        </div>
+      </div>
+
+      <!-- Main Tabs -->
+      <nav class="flex items-center gap-1 bg-slate-950/80 p-1 rounded-xl border border-slate-800" id="main-tabs">
+        <button data-tab="positions" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap transition bg-emerald-500 text-slate-950 shadow">
+          Positions
+        </button>
+        <button data-tab="save" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap transition text-slate-400 hover:text-white">
+          After a Save
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-5 py-3 sm:py-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+    <!-- LEFT / TOP: Selector Pills + Pitch + Controls -->
+    <section class="lg:col-span-8 flex flex-col gap-3">
+
+      <!-- Position Selector Pills (Visible in Positions tab) -->
+      <div id="position-pills" class="flex flex-wrap items-center gap-2">
+        <!-- Populated by JS -->
+      </div>
+
+      <!-- Interactive SVG Soccer Pitch Card -->
+      <div class="relative rounded-2xl overflow-hidden bg-slate-900 border border-slate-800 pitch-shadow">
+        <!-- Top Overlay Badges -->
+        <div class="absolute top-2.5 left-2.5 right-2.5 z-10 flex items-center justify-between pointer-events-none">
+          <div class="flex items-center gap-1.5 bg-slate-950/80 backdrop-blur px-2.5 py-1 rounded-lg border border-white/10">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span id="pitch-mode-badge" class="text-[11px] font-bold uppercase tracking-wider text-slate-200">2-3-1 Positions</span>
+          </div>
+          <div class="flex items-center gap-2 bg-slate-950/80 backdrop-blur px-2.5 py-1 rounded-lg border border-white/10 text-[11px] font-semibold">
+            <span class="flex items-center gap-1 text-sky-400"><span class="w-2.5 h-2.5 rounded-full bg-sky-500 inline-block"></span> Our Team</span>
+            <span class="text-slate-600">|</span>
+            <span class="flex items-center gap-1 text-amber-400"><span class="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block"></span> GK</span>
+          </div>
+        </div>
+
+        <!-- SVG 7v7 Soccer Pitch (Left-to-Right Attack: Own Goal at x=0, Opponent Goal at x=1000) -->
+        <div class="w-full aspect-[16/10] sm:aspect-[10/6] bg-[#0f3d21] flex items-center justify-center">
+          <svg id="pitch-svg" class="w-full h-full select-none" viewBox="-45 -35 1090 670" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+            <defs>
+              <!-- Mowed Grass Stripes -->
+              <pattern id="grassStripes" width="100" height="600" patternUnits="userSpaceOnUse">
+                <rect x="0" y="0" width="50" height="600" fill="#1e7d3d" />
+                <rect x="50" y="0" width="50" height="600" fill="#196b34" />
+              </pattern>
+              <!-- Subtle Vignette -->
+              <radialGradient id="pitchGlow" cx="50%" cy="50%" r="65%">
+                <stop offset="0%" stop-color="#ffffff" stop-opacity="0.06" />
+                <stop offset="100%" stop-color="#000000" stop-opacity="0.22" />
+              </radialGradient>
+              <!-- Danger Middle Red Glow -->
+              <radialGradient id="dangerGrad" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#ef4444" stop-opacity="0.45" />
+                <stop offset="100%" stop-color="#ef4444" stop-opacity="0.08" />
+              </radialGradient>
+              <!-- Position Zone Highlight -->
+              <radialGradient id="zoneGrad" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.42" />
+                <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.06" />
+              </radialGradient>
+              <radialGradient id="gkZoneGrad" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.45" />
+                <stop offset="100%" stop-color="#f59e0b" stop-opacity="0.06" />
+              </radialGradient>
+              <!-- Arrowheads -->
+              <marker id="arrowPass" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto">
+                <path d="M0,1 L8,4.5 L0,8 Z" fill="#facc15" />
+              </marker>
+              <marker id="arrowRun" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto">
+                <path d="M0,1 L8,4.5 L0,8 Z" fill="#38bdf8" />
+              </marker>
+              <marker id="arrowAlt" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+                <path d="M0,1 L7,4 L0,7 Z" fill="#94a3b8" />
+              </marker>
+              <!-- Shadow Filter -->
+              <filter id="nodeShadow" x="-30%" y="-30%" width="160%" height="160%">
+                <feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#020617" flood-opacity="0.5" />
+              </filter>
+            </defs>
+
+            <!-- Outer grass apron -->
+            <rect x="-45" y="-35" width="1090" height="670" fill="#14532d" />
+            <!-- Main playing surface (1000 x 600) -->
+            <rect x="0" y="0" width="1000" height="600" fill="url(#grassStripes)" />
+            <rect x="0" y="0" width="1000" height="600" fill="url(#pitchGlow)" />
+
+            <!-- Crisp White Pitch Markings -->
+            <g stroke="#ffffff" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.92">
+              <!-- Outer Touchlines & Goal Lines -->
+              <rect x="0" y="0" width="1000" height="600" stroke-width="4.5" />
+              <!-- Halfway Line -->
+              <line x1="500" y1="0" x2="500" y2="600" />
+              <!-- Center Circle & Spot -->
+              <circle cx="500" cy="300" r="82" />
+              <circle cx="500" cy="300" r="4.5" fill="#ffffff" />
+
+              <!-- Chickamauga Soccer Club Center Pitch Crest -->
+              <g transform="translate(500, 300)">
+                <image id="center-crest-img" href="crest.PNG" xlink:href="crest.PNG" x="-64" y="-68" width="128" height="136" opacity="0.88" preserveAspectRatio="xMidYMid meet" />
+              </g>
+
+              <!-- Left Penalty Box (Our Goal) -->
+              <rect x="0" y="135" width="155" height="330" />
+              <!-- Left Goal Box -->
+              <rect x="0" y="215" width="58" height="170" />
+              <!-- Left Penalty Spot & Arc -->
+              <circle cx="115" cy="300" r="3.5" fill="#ffffff" />
+              <path d="M 155 245 A 68 68 0 0 1 155 355" />
+              <!-- Left Goal Net Frame -->
+              <rect x="-24" y="248" width="24" height="104" fill="#e2e8f0" fill-opacity="0.22" stroke="#ffffff" stroke-width="3.5" />
+
+              <!-- Right Penalty Box (Opponent Goal) -->
+              <rect x="845" y="135" width="155" height="330" />
+              <!-- Right Goal Box -->
+              <rect x="942" y="215" width="58" height="170" />
+              <!-- Right Penalty Spot & Arc -->
+              <circle cx="885" cy="300" r="3.5" fill="#ffffff" />
+              <path d="M 845 245 A 68 68 0 0 0 845 355" />
+              <!-- Right Goal Net Frame -->
+              <rect x="1000" y="248" width="24" height="104" fill="#e2e8f0" fill-opacity="0.22" stroke="#ffffff" stroke-width="3.5" />
+
+              <!-- Corner Arcs -->
+              <path d="M 0 22 A 22 22 0 0 0 22 0" stroke-width="2.5" />
+              <path d="M 0 578 A 22 22 0 0 1 22 600" stroke-width="2.5" />
+              <path d="M 978 0 A 22 22 0 0 0 1000 22" stroke-width="2.5" />
+              <path d="M 978 600 A 22 22 0 0 1 1000 578" stroke-width="2.5" />
+            </g>
+
+            <!-- Subtle Direction Indicator -->
+            <g opacity="0.55" transform="translate(500, 582)">
+              <text text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff" letter-spacing="2">ATTACKING DIRECTION ⟶</text>
+            </g>
+
+            <!-- Dynamic Layers -->
+            <g id="layer-zones"></g>
+            <g id="layer-paths"></g>
+            <g id="layer-players"></g>
+            <g id="layer-ball"></g>
+          </svg>
+        </div>
+
+        <!-- Playback Bar (Shown in 'After a Save' tab) -->
+        <div id="playback-bar" class="hidden bg-slate-900 border-t border-slate-800 px-3 sm:px-4 py-3 flex flex-col gap-3">
+          <div class="flex flex-col gap-1.5">
+            <div class="flex items-center justify-between text-[11px] font-semibold text-slate-400">
+              <span id="phase-indicator" class="text-emerald-400">Phase 1 of 4</span>
+              <span id="phase-short-title" class="text-slate-200 truncate max-w-[65%]">Save & Drop Wide</span>
+            </div>
+            <input id="timeline-scrubber" type="range" min="0" max="100" value="0" step="0.1"
+              class="w-full h-2 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-emerald-500" />
+            <div id="phase-buttons-row" class="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5">
+              <button id="btn-restart" title="Restart" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 transition">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+              </button>
+              <button id="btn-prev" title="Previous Phase" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 transition">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M19 20L9 12l10-8v16z"/><line x1="5" y1="19" x2="5" y2="5"/></svg>
+              </button>
+              <button id="btn-play" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-slate-950 font-bold text-sm flex items-center gap-1.5 shadow-lg shadow-emerald-500/20 transition">
+                <svg id="icon-play" class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                <svg id="icon-pause" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+                <span id="label-play">Play</span>
+              </button>
+              <button id="btn-next" title="Next Phase" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 transition">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 4l10 8-10 8V4z"/><line x1="19" y1="5" x2="19" y2="19"/></svg>
+              </button>
+              <button id="btn-loop" title="Loop Animation" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-emerald-400 border border-emerald-500/40 transition">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+              </button>
+            </div>
+
+            <div class="flex items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800" id="speed-selector">
+              <button data-speed="0.5" class="speed-btn px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">0.5x</button>
+              <button data-speed="1" class="speed-btn px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-emerald-400 transition">1x</button>
+              <button data-speed="1.5" class="speed-btn px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">1.5x</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT / BOTTOM: Info Card & Display Toggles -->
+    <aside class="lg:col-span-4 flex flex-col gap-3">
+
+      <!-- Position Details Card (Positions tab) -->
+      <div id="position-info-card" class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl">
+        <span id="pos-role-badge" class="inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-400 border border-amber-500/30 mb-1.5">Shot Stopper &amp; Distributor</span>
+        <h2 id="pos-title" class="text-lg font-extrabold text-white leading-tight">GK — Keeper</h2>
+        <p class="text-xs text-slate-400 mt-1">Tap any player on the pitch or a button above to see your spot and job!</p>
+
+        <div class="mt-3">
+          <h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Your Job on the Pitch</h3>
+          <ul id="pos-responsibilities" class="space-y-2 text-sm text-slate-200 leading-snug">
+            <!-- Populated by JS -->
+          </ul>
+        </div>
+
+        <div class="mt-3.5 p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25">
+          <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-400 mb-1">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+            Remember This!
+          </div>
+          <p id="pos-kid-rule" class="text-sm text-emerald-100/95 leading-relaxed font-semibold"></p>
+        </div>
+      </div>
+
+      <!-- After a Save Coaching Card (Build-Out tab) -->
+      <div id="save-info-card" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl">
+        <span class="inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 mb-1.5">Our Game Plan</span>
+        <h2 class="text-lg font-extrabold text-white leading-tight">After a Save: Get Wide!</h2>
+
+        <div class="mt-3 p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30">
+          <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-400 mb-1">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            <span id="cue-step-label">Your Move • Phase 1</span>
+          </div>
+          <p id="cue-text" class="text-sm text-slate-100 leading-relaxed font-medium"></p>
+        </div>
+
+        <div class="mt-3 p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25">
+          <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-400 mb-1">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+            Golden Rule
+          </div>
+          <p class="text-sm text-emerald-100/95 leading-relaxed font-semibold">
+            Get wide, stay out of the middle, and move the ball up the sideline!
+          </p>
+        </div>
+      </div>
+
+      <!-- Display Options (Shown in Build-Out tab) -->
+      <div id="display-toggles-card" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">Display Options</h3>
+        <div class="flex flex-col gap-2.5">
+          <button id="toggle-paths" class="flex items-center justify-between w-full p-2.5 rounded-xl bg-slate-950/70 border border-slate-800 hover:border-slate-700 transition">
+            <div class="text-left">
+              <div class="text-sm font-semibold text-slate-100">Arrows &amp; Paths</div>
+              <div class="text-[11px] text-slate-400">Yellow dashed = pass, Blue = run</div>
+            </div>
+            <div class="toggle-track w-10 h-6 rounded-full bg-emerald-500 p-0.5 flex items-center">
+              <div class="toggle-dot w-5 h-5 rounded-full bg-white shadow transform translate-x-4"></div>
+            </div>
+          </button>
+
+          <button id="toggle-zones" class="flex items-center justify-between w-full p-2.5 rounded-xl bg-slate-950/70 border border-slate-800 hover:border-slate-700 transition">
+            <div class="text-left">
+              <div class="text-sm font-semibold text-slate-100">Zones / Danger Middle</div>
+              <div class="text-[11px] text-slate-400">Shows red “Avoid Middle” area</div>
+            </div>
+            <div class="toggle-track w-10 h-6 rounded-full bg-emerald-500 p-0.5 flex items-center">
+              <div class="toggle-dot w-5 h-5 rounded-full bg-white shadow transform translate-x-4"></div>
+            </div>
+          </button>
+
+          <button id="toggle-labels" class="flex items-center justify-between w-full p-2.5 rounded-xl bg-slate-950/70 border border-slate-800 hover:border-slate-700 transition">
+            <div class="text-left">
+              <div class="text-sm font-semibold text-slate-100">Position Labels</div>
+              <div class="text-[11px] text-slate-400">Show GK, LD, RD, CM, LW, RW, ST</div>
+            </div>
+            <div class="toggle-track w-10 h-6 rounded-full bg-emerald-500 p-0.5 flex items-center">
+              <div class="toggle-dot w-5 h-5 rounded-full bg-white shadow transform translate-x-4"></div>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Quick Legend -->
+      <div class="bg-slate-900/70 border border-slate-800/80 rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+        <span class="flex items-center gap-1.5"><span class="w-4 h-0.5 border-t-2 border-dashed border-yellow-400 inline-block"></span> Pass</span>
+        <span class="flex items-center gap-1.5"><span class="w-4 h-0.5 bg-sky-400 inline-block"></span> Run</span>
+        <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-red-500/40 border border-red-400 inline-block"></span> Avoid Middle</span>
+      </div>
+
+    </aside>
+  </main>
+
+  <script>
+    /**
+     * 7v7 SOCCER DATA (2-3-1 Formation)
+     * Pitch coords: x in [0, 1000] (own goal x=0), y in [0, 600] (top sideline y=0, bottom sideline y=600)
+     */
+    const POSITIONS = [
+      {
+        id: 'GK',
+        label: 'GK',
+        name: 'GK — Keeper',
+        role: 'Shot Stopper & First Pass',
+        color: '#f59e0b',
+        x: 68, y: 300,
+        zone: { cx: 82, cy: 300, rx: 82, ry: 162, fill: 'url(#gkZoneGrad)', stroke: '#f59e0b' },
+        responsibilities: [
+          'Protect our goal and stop every shot you can.',
+          'Be loud! Call out "Keeper!", "Away!", or "Wide!" so your teammates hear you.',
+          'After you make a save, look up and roll or throw the ball WIDE to a defender.'
+        ],
+        kidRule: 'Be loud, protect the goal, and roll or throw the ball WIDE—never straight into the middle!'
+      },
+      {
+        id: 'LD',
+        label: 'LD',
+        name: 'LD — Left Defender',
+        role: 'Left Back & Wide Option',
+        color: '#0ea5e9',
+        x: 245, y: 175,
+        zone: { cx: 235, cy: 155, rx: 145, ry: 118, fill: 'url(#zoneGrad)', stroke: '#38bdf8' },
+        responsibilities: [
+          'Stay between the attacker and our goal on the left side.',
+          'As soon as our Keeper gets the ball, drop DEEP and WIDE toward the top sideline.',
+          'Check your shoulder, keep your head up, and play it up the sideline—never across the middle!'
+        ],
+        kidRule: 'Protect our goal first, then get deep and wide on the sideline to help the Keeper!'
+      },
+      {
+        id: 'RD',
+        label: 'RD',
+        name: 'RD — Right Defender',
+        role: 'Right Back & Wide Option',
+        color: '#0ea5e9',
+        x: 245, y: 425,
+        zone: { cx: 235, cy: 445, rx: 145, ry: 118, fill: 'url(#zoneGrad)', stroke: '#38bdf8' },
+        responsibilities: [
+          'Stay between the attacker and our goal on the right side.',
+          'As soon as our Keeper gets the ball, drop DEEP and WIDE toward the bottom sideline.',
+          'Check your shoulder, keep your head up, and play it up the sideline—never across the middle!'
+        ],
+        kidRule: 'Protect our goal first, then get deep and wide on the sideline to help the Keeper!'
+      },
+      {
+        id: 'CM',
+        label: 'CM',
+        name: 'CM — Center Midfielder',
+        role: 'Team Engine & Connector',
+        color: '#0ea5e9',
+        x: 495, y: 300,
+        zone: { cx: 495, cy: 300, rx: 165, ry: 145, fill: 'url(#zoneGrad)', stroke: '#38bdf8' },
+        responsibilities: [
+          'Help on BOTH defense and attack—sprint back when they have it, push up when we do.',
+          'Check your shoulder and move to open space so your teammates always have a safe pass.',
+          'Help us switch the ball to the other side when one sideline gets crowded.'
+        ],
+        kidRule: 'Keep moving to open space so you’re always ready to help a teammate!'
+      },
+      {
+        id: 'LW',
+        label: 'LW',
+        name: 'LW — Left Winger',
+        role: 'Left Sideline Attacker',
+        color: '#0ea5e9',
+        x: 560, y: 95,
+        zone: { cx: 615, cy: 95, rx: 225, ry: 82, fill: 'url(#zoneGrad)', stroke: '#38bdf8' },
+        responsibilities: [
+          'Stay wide on the top touchline to stretch out the other team.',
+          'After a save, get open up the sideline so your defender can pass it to you.',
+          'Take on your defender with speed or cross the ball toward our Striker in front of goal.'
+        ],
+        kidRule: 'Stay wide on the chalk line—don’t bunch up in the middle!'
+      },
+      {
+        id: 'RW',
+        label: 'RW',
+        name: 'RW — Right Winger',
+        role: 'Right Sideline Attacker',
+        color: '#0ea5e9',
+        x: 560, y: 505,
+        zone: { cx: 615, cy: 505, rx: 225, ry: 82, fill: 'url(#zoneGrad)', stroke: '#38bdf8' },
+        responsibilities: [
+          'Stay wide on the bottom touchline to stretch out the other team.',
+          'After a save, get open up the sideline so your defender can pass it to you.',
+          'Take on your defender with speed or cross the ball toward our Striker in front of goal.'
+        ],
+        kidRule: 'Stay wide on the chalk line—don’t bunch up in the middle!'
+      },
+      {
+        id: 'ST',
+        label: 'ST',
+        name: 'ST — Striker',
+        role: 'Goal Scorer & First Defender',
+        color: '#0ea5e9',
+        x: 780, y: 300,
+        zone: { cx: 790, cy: 300, rx: 140, ry: 150, fill: 'url(#zoneGrad)', stroke: '#38bdf8' },
+        responsibilities: [
+          'Stay high up the field to give our team lots of room to play.',
+          'Be ready in front of goal to finish chances with calm, strong shots.',
+          'When the other team gets the ball, hustle to pressure their defenders right away!'
+        ],
+        kidRule: 'Stay high, look for space behind defenders, and be ready to shoot!'
+      }
+    ];
+
+    const SAVE_PHASES = [
+      {
+        title: 'Save & Spread Out',
+        tip: '1. Save & Spread Out! Keeper—hold the ball tight inside the box and look up. LD & RD—move fast away from the red “Avoid Middle” area so you’re ready to help!',
+        ball: { x: 88, y: 300 },
+        players: {
+          GK: { x: 72, y: 300 },
+          LD: { x: 148, y: 92 },
+          RD: { x: 148, y: 508 },
+          CM: { x: 435, y: 310 },
+          LW: { x: 485, y: 120 },
+          RW: { x: 485, y: 480 },
+          ST: { x: 720, y: 300 }
+        },
+        danger: true,
+        paths: [
+          { kind: 'run', x1: 245, y1: 175, x2: 156, y2: 100 },
+          { kind: 'run', x1: 245, y1: 425, x2: 156, y2: 500 }
+        ]
+      },
+      {
+        title: 'Get Deep & Wide',
+        tip: '2. Get Deep & Wide! Wingers (LW & RW)—sprint to the sidelines to get open up the field. Striker (ST)—stay high. Center Mid (CM)—slide to the ball side to give an extra passing option.',
+        ball: { x: 96, y: 325 },
+        players: {
+          GK: { x: 80, y: 325 },
+          LD: { x: 140, y: 78 },
+          RD: { x: 145, y: 522 },
+          CM: { x: 420, y: 412 },
+          LW: { x: 525, y: 52 },
+          RW: { x: 510, y: 548 },
+          ST: { x: 775, y: 290 }
+        },
+        danger: true,
+        paths: [
+          { kind: 'run', x1: 485, y1: 120, x2: 522, y2: 60 },
+          { kind: 'run', x1: 485, y1: 480, x2: 508, y2: 540 },
+          { kind: 'run', x1: 435, y1: 310, x2: 422, y2: 404 },
+          { kind: 'run', x1: 720, y1: 300, x2: 768, y2: 291 }
+        ]
+      },
+      {
+        title: 'Roll It to the Sideline',
+        tip: '3. Roll It to the Sideline! Keeper—roll or throw the ball WIDE to the open Defender (RD here, or LD on the other side). Keep it out of the middle!',
+        ball: { x: 162, y: 508 },
+        players: {
+          GK: { x: 95, y: 345 },
+          LD: { x: 150, y: 78 },
+          RD: { x: 168, y: 522 },
+          CM: { x: 410, y: 418 },
+          LW: { x: 545, y: 52 },
+          RW: { x: 520, y: 548 },
+          ST: { x: 790, y: 290 }
+        },
+        danger: true,
+        paths: [
+          { kind: 'pass', x1: 95, y1: 345, x2: 160, y2: 500 },
+          { kind: 'alt', x1: 95, y1: 345, x2: 146, y2: 92 }
+        ]
+      },
+      {
+        title: 'Move It Up the Wing!',
+        tip: '4. Move It Up the Wing! Defender (RD)—look up the sideline and pass to your Winger (RW) or hit CM for a quick give-and-go. RW—dribble forward with ST making a run to goal!',
+        ball: { x: 518, y: 538 },
+        players: {
+          GK: { x: 112, y: 325 },
+          LD: { x: 220, y: 120 },
+          RD: { x: 255, y: 510 },
+          CM: { x: 455, y: 390 },
+          LW: { x: 605, y: 80 },
+          RW: { x: 535, y: 542 },
+          ST: { x: 825, y: 365 }
+        },
+        danger: false,
+        paths: [
+          { kind: 'pass', x1: 168, y1: 522, x2: 512, y2: 542 },
+          { kind: 'alt', x1: 255, y1: 510, x2: 446, y2: 395 },
+          { kind: 'run', x1: 535, y1: 542, x2: 720, y2: 515 },
+          { kind: 'run', x1: 790, y1: 290, x2: 825, y2: 360 }
+        ]
+      }
+    ];
+
+    // ===================== APP STATE =====================
+    const state = {
+      activeTab: 'positions', // 'positions' | 'save'
+      selectedPosId: 'GK',
+      progress: 0, // 0..3
+      isPlaying: false,
+      loop: true,
+      speed: 1,
+      showPaths: true,
+      showZones: true,
+      showLabels: true
+    };
+    let lastFrameTime = null;
+
+    // DOM refs
+    const layerZones = document.getElementById('layer-zones');
+    const layerPaths = document.getElementById('layer-paths');
+    const layerPlayers = document.getElementById('layer-players');
+    const layerBall = document.getElementById('layer-ball');
+
+    const positionPillsEl = document.getElementById('position-pills');
+    const pitchModeBadge = document.getElementById('pitch-mode-badge');
+    const playbackBar = document.getElementById('playback-bar');
+    const positionInfoCard = document.getElementById('position-info-card');
+    const saveInfoCard = document.getElementById('save-info-card');
+    const displayTogglesCard = document.getElementById('display-toggles-card');
+
+    const posRoleBadge = document.getElementById('pos-role-badge');
+    const posTitle = document.getElementById('pos-title');
+    const posResponsibilities = document.getElementById('pos-responsibilities');
+    const posKidRule = document.getElementById('pos-kid-rule');
+
+    const phaseIndicator = document.getElementById('phase-indicator');
+    const phaseShortTitle = document.getElementById('phase-short-title');
+    const cueStepLabel = document.getElementById('cue-step-label');
+    const cueText = document.getElementById('cue-text');
+    const scrubber = document.getElementById('timeline-scrubber');
+    const phaseButtonsRow = document.getElementById('phase-buttons-row');
+
+    const btnPlay = document.getElementById('btn-play');
+    const iconPlay = document.getElementById('icon-play');
+    const iconPause = document.getElementById('icon-pause');
+    const labelPlay = document.getElementById('label-play');
+
+    function lerp(a, b, t) { return a + (b - a) * t; }
+    function easeInOut(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
+
+    // ===================== RENDER UI CONTROLS =====================
+    function renderPositionPills() {
+      positionPillsEl.innerHTML = '';
+      POSITIONS.forEach(p => {
+        const active = p.id === state.selectedPosId;
+        const btn = document.createElement('button');
+        const isGK = p.id === 'GK';
+        btn.className = `px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold border transition active:scale-95 ${
+          active
+            ? (isGK
+                ? 'bg-amber-500/20 text-amber-300 border-amber-400/60 shadow'
+                : 'bg-sky-500/20 text-sky-300 border-sky-400/60 shadow')
+            : 'bg-slate-900 text-slate-300 border-slate-800 hover:border-slate-700'
+        }`;
+        btn.textContent = p.label;
+        btn.addEventListener('click', () => {
+          state.selectedPosId = p.id;
+          renderPositionPills();
+          renderPositionInfo();
+          renderPitch();
+        });
+        positionPillsEl.appendChild(btn);
+      });
+    }
+
+    function renderPositionInfo() {
+      const p = POSITIONS.find(x => x.id === state.selectedPosId) || POSITIONS[0];
+      const isGK = p.id === 'GK';
+      posRoleBadge.textContent = p.role;
+      posRoleBadge.className = `inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md border mb-1.5 ${
+        isGK
+          ? 'bg-amber-500/15 text-amber-400 border-amber-500/30'
+          : 'bg-sky-500/15 text-sky-400 border-sky-500/30'
+      }`;
+      posTitle.textContent = p.name;
+      posResponsibilities.innerHTML = p.responsibilities
+        .map(r => `<li class="flex items-start gap-2"><span class="mt-1.5 w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"></span><span>${r}</span></li>`)
+        .join('');
+      posKidRule.textContent = p.kidRule;
+    }
+
+    function renderPhaseButtons() {
+      phaseButtonsRow.innerHTML = '';
+      SAVE_PHASES.forEach((ph, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'phase-pill px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap border transition';
+        btn.textContent = `${idx + 1}. ${ph.title}`;
+        btn.addEventListener('click', () => {
+          state.isPlaying = false;
+          updatePlayButtonUI();
+          state.progress = idx;
+          renderPitch();
+        });
+        phaseButtonsRow.appendChild(btn);
+      });
+    }
+
+    function updatePlayButtonUI() {
+      if (state.isPlaying) {
+        iconPlay.classList.add('hidden');
+        iconPause.classList.remove('hidden');
+        labelPlay.textContent = 'Pause';
+      } else {
+        iconPlay.classList.remove('hidden');
+        iconPause.classList.add('hidden');
+        labelPlay.textContent = 'Play';
+      }
+    }
+
+    function switchTab(tab) {
+      state.activeTab = tab;
+      state.isPlaying = false;
+      updatePlayButtonUI();
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.className = `tab-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap transition ${
+          active ? 'bg-emerald-500 text-slate-950 shadow' : 'text-slate-400 hover:text-white'
+        }`;
+      });
+
+      if (tab === 'positions') {
+        pitchModeBadge.textContent = '2-3-1 Positions';
+        positionPillsEl.classList.remove('hidden');
+        positionInfoCard.classList.remove('hidden');
+        playbackBar.classList.add('hidden');
+        saveInfoCard.classList.add('hidden');
+        displayTogglesCard.classList.add('hidden');
+      } else {
+        pitchModeBadge.textContent = 'After a Save • Build-Out';
+        positionPillsEl.classList.add('hidden');
+        positionInfoCard.classList.add('hidden');
+        playbackBar.classList.remove('hidden');
+        saveInfoCard.classList.remove('hidden');
+        displayTogglesCard.classList.remove('hidden');
+      }
+      renderPitch();
+    }
+
+    // ===================== RENDER SVG PITCH =====================
+    function renderPitch() {
+      if (state.activeTab === 'positions') {
+        renderPositionsView();
+      } else {
+        renderSaveView();
+      }
+    }
+
+    function renderPositionsView() {
+      const sel = POSITIONS.find(x => x.id === state.selectedPosId) || POSITIONS[0];
+      layerPaths.innerHTML = '';
+      layerBall.innerHTML = '';
+
+      // Selected position shaded zone
+      const z = sel.zone;
+      layerZones.innerHTML = `
+        <ellipse cx="${z.cx}" cy="${z.cy}" rx="${z.rx}" ry="${z.ry}"
+          fill="${z.fill}" stroke="${z.stroke}" stroke-width="2.5" stroke-dasharray="9 7" stroke-opacity="0.85" />
+      `;
+
+      // Draw all 7 players (clickable)
+      let html = '';
+      POSITIONS.forEach(p => {
+        const isSelected = p.id === state.selectedPosId;
+        const r = isSelected ? 27 : 23;
+        const stroke = isSelected ? '#ffffff' : 'rgba(255,255,255,0.85)';
+        const strokeW = isSelected ? 4 : 2.5;
+        html += `
+          <g class="player-node" data-pos="${p.id}" transform="translate(${p.x}, ${p.y})" filter="url(#nodeShadow)">
+            ${isSelected ? `<circle r="35" fill="none" stroke="${p.color}" stroke-width="3" stroke-opacity="0.65" />` : ''}
+            <circle r="${r}" fill="${p.color}" stroke="${stroke}" stroke-width="${strokeW}" />
+            <text text-anchor="middle" dy="5.5" font-size="14" font-weight="800" fill="${p.id === 'GK' ? '#0f172a' : '#ffffff'}">${p.label}</text>
+          </g>
+        `;
+      });
+      layerPlayers.innerHTML = html;
+
+      // Click handlers on SVG markers
+      layerPlayers.querySelectorAll('.player-node').forEach(node => {
+        node.addEventListener('click', () => {
+          state.selectedPosId = node.dataset.pos;
+          renderPositionPills();
+          renderPositionInfo();
+          renderPitch();
+        });
+      });
+    }
+
+    function renderSaveView() {
+      const maxIdx = SAVE_PHASES.length - 1;
+      const clamped = Math.max(0, Math.min(maxIdx, state.progress));
+      const i0 = Math.floor(clamped);
+      const i1 = Math.min(maxIdx, i0 + 1);
+      const t = easeInOut(clamped - i0);
+      const p0 = SAVE_PHASES[i0];
+      const p1 = SAVE_PHASES[i1];
+
+      const activeIdx = Math.round(clamped);
+      const activePhase = SAVE_PHASES[activeIdx];
+
+      scrubber.value = (clamped / maxIdx) * 100;
+      phaseIndicator.textContent = `Phase ${activeIdx + 1} of ${SAVE_PHASES.length}`;
+      phaseShortTitle.textContent = activePhase.title;
+      cueStepLabel.textContent = `Your Move • Phase ${activeIdx + 1}`;
+      cueText.textContent = activePhase.tip;
+
+      document.querySelectorAll('.phase-pill').forEach((el, idx) => {
+        el.className = idx === activeIdx
+          ? 'phase-pill px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap border bg-emerald-500/20 text-emerald-300 border-emerald-500/50 transition'
+          : 'phase-pill px-2.5 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap border bg-slate-950 text-slate-400 border-slate-800 hover:text-white transition';
+      });
+
+      // Danger Middle Zone
+      let zonesHtml = '';
+      if (state.showZones && activePhase.danger) {
+        zonesHtml += `
+          <rect x="155" y="175" width="215" height="250" rx="28" fill="url(#dangerGrad)" stroke="#ef4444" stroke-width="2.5" stroke-dasharray="10 7" stroke-opacity="0.75" />
+          <text x="262" y="294" text-anchor="middle" font-size="14" font-weight="800" fill="#fee2e2" letter-spacing="1.2">AVOID</text>
+          <text x="262" y="314" text-anchor="middle" font-size="14" font-weight="800" fill="#fee2e2" letter-spacing="1.2">MIDDLE</text>
+        `;
+      }
+      layerZones.innerHTML = zonesHtml;
+
+      // Arrows & Paths
+      let pathsHtml = '';
+      if (state.showPaths && activePhase.paths) {
+        activePhase.paths.forEach(pa => {
+          if (pa.kind === 'pass') {
+            pathsHtml += `<line x1="${pa.x1}" y1="${pa.y1}" x2="${pa.x2}" y2="${pa.y2}" stroke="#facc15" stroke-width="4" stroke-dasharray="9 6" marker-end="url(#arrowPass)" />`;
+          } else if (pa.kind === 'alt') {
+            pathsHtml += `<line x1="${pa.x1}" y1="${pa.y1}" x2="${pa.x2}" y2="${pa.y2}" stroke="#cbd5e1" stroke-width="3" stroke-dasharray="6 6" stroke-opacity="0.75" marker-end="url(#arrowAlt)" />`;
+          } else {
+            pathsHtml += `<line x1="${pa.x1}" y1="${pa.y1}" x2="${pa.x2}" y2="${pa.y2}" stroke="#38bdf8" stroke-width="4" marker-end="url(#arrowRun)" />`;
+          }
+        });
+      }
+      layerPaths.innerHTML = pathsHtml;
+
+      // Players
+      let playersHtml = '';
+      POSITIONS.forEach(p => {
+        const x = lerp(p0.players[p.id].x, p1.players[p.id].x, t);
+        const y = lerp(p0.players[p.id].y, p1.players[p.id].y, t);
+        playersHtml += `
+          <g transform="translate(${x}, ${y})" filter="url(#nodeShadow)">
+            <circle r="22" fill="${p.color}" stroke="#ffffff" stroke-width="2.5" />
+            ${state.showLabels ? `<text text-anchor="middle" dy="5" font-size="13" font-weight="800" fill="${p.id === 'GK' ? '#0f172a' : '#ffffff'}">${p.label}</text>` : ''}
+          </g>
+        `;
+      });
+      layerPlayers.innerHTML = playersHtml;
+
+      // Soccer Ball
+      const bx = lerp(p0.ball.x, p1.ball.x, t);
+      const by = lerp(p0.ball.y, p1.ball.y, t);
+      layerBall.innerHTML = `
+        <g transform="translate(${bx}, ${by})" filter="url(#nodeShadow)">
+          <circle r="11" fill="#ffffff" stroke="#0f172a" stroke-width="2" />
+          <polygon points="0,-5 4.7,-1.5 2.9,4 -2.9,4 -4.7,-1.5" fill="#0f172a" />
+        </g>
+      `;
+    }
+
+    // ===================== ANIMATION LOOP =====================
+    function tick(now) {
+      if (!lastFrameTime) lastFrameTime = now;
+      const dt = Math.min((now - lastFrameTime) / 1000, 0.1);
+      lastFrameTime = now;
+
+      if (state.activeTab === 'save' && state.isPlaying) {
+        const maxIdx = SAVE_PHASES.length - 1;
+        state.progress += dt * 0.45 * state.speed;
+        if (state.progress >= maxIdx) {
+          if (state.loop) {
+            state.progress = 0;
+          } else {
+            state.progress = maxIdx;
+            state.isPlaying = false;
+            updatePlayButtonUI();
+          }
+        }
+        renderPitch();
+      }
+      requestAnimationFrame(tick);
+    }
+
+    // ===================== EVENTS =====================
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    btnPlay.addEventListener('click', () => {
+      if (!state.isPlaying && state.progress >= SAVE_PHASES.length - 1) {
+        state.progress = 0;
+      }
+      state.isPlaying = !state.isPlaying;
+      updatePlayButtonUI();
+    });
+
+    document.getElementById('btn-restart').addEventListener('click', () => {
+      state.progress = 0;
+      state.isPlaying = false;
+      updatePlayButtonUI();
+      renderPitch();
+    });
+
+    document.getElementById('btn-prev').addEventListener('click', () => {
+      state.isPlaying = false;
+      updatePlayButtonUI();
+      state.progress = Math.max(0, Math.floor(state.progress - 0.05));
+      renderPitch();
+    });
+
+    document.getElementById('btn-next').addEventListener('click', () => {
+      state.isPlaying = false;
+      updatePlayButtonUI();
+      state.progress = Math.min(SAVE_PHASES.length - 1, Math.floor(state.progress + 1));
+      renderPitch();
+    });
+
+    const btnLoop = document.getElementById('btn-loop');
+    btnLoop.addEventListener('click', () => {
+      state.loop = !state.loop;
+      btnLoop.className = state.loop
+        ? 'p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-emerald-400 border border-emerald-500/40 transition'
+        : 'p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-500 border border-transparent transition';
+    });
+
+    scrubber.addEventListener('input', (e) => {
+      state.isPlaying = false;
+      updatePlayButtonUI();
+      state.progress = (parseFloat(e.target.value) / 100) * (SAVE_PHASES.length - 1);
+      renderPitch();
+    });
+
+    document.querySelectorAll('.speed-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.speed = parseFloat(btn.dataset.speed);
+        document.querySelectorAll('.speed-btn').forEach(b => {
+          b.className = 'speed-btn px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition';
+        });
+        btn.className = 'speed-btn px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-emerald-400 transition';
+      });
+    });
+
+    function bindToggle(btnId, key) {
+      const btn = document.getElementById(btnId);
+      btn.addEventListener('click', () => {
+        state[key] = !state[key];
+        const track = btn.querySelector('.toggle-track');
+        const dot = btn.querySelector('.toggle-dot');
+        if (state[key]) {
+          track.classList.remove('bg-slate-700');
+          track.classList.add('bg-emerald-500');
+          dot.classList.add('translate-x-4');
+        } else {
+          track.classList.remove('bg-emerald-500');
+          track.classList.add('bg-slate-700');
+          dot.classList.remove('translate-x-4');
+        }
+        renderPitch();
+      });
+    }
+
+    bindToggle('toggle-paths', 'showPaths');
+    bindToggle('toggle-zones', 'showZones');
+    bindToggle('toggle-labels', 'showLabels');
+
+    // Boot
+    window.addEventListener('load', () => {
+      renderPositionPills();
+      renderPositionInfo();
+      renderPhaseButtons();
+      renderPitch();
+      requestAnimationFrame(tick);
+    });
+  </script>
+</body>
+</html>
